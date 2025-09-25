@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CommentRequest;
+use App\Http\Resources\CommentResource;
 use Exception;
 use App\Services\CommentService;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 class CommentController extends BaseController
 {
     public function __construct(
-        protected CommentService $commentService
+        protected CommentService $commentService,
+        protected CommentResource $commentResource,
     ) {
     }
 
@@ -26,9 +28,18 @@ class CommentController extends BaseController
         }
 
         return $this->successResponse(
-            payload: $comments,
+            payload: $this->commentResource->collection($comments),
             message: "Comments fetch successfully"
         );
+    }
+
+    public function getDepthComment()
+    {
+        try {
+            $comments = $this->commentService->getDepthComment();
+        } catch (Exception $exception) {
+            return $this->handleException($exception);
+        }
     }
 
     // POST /api/articles/{article}/comments

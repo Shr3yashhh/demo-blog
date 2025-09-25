@@ -20,12 +20,12 @@ class ArticalService
 
     public function index(array $filterable): object
     {
-        return $this->articalRepository->fetchAll($filterable);
+        return $this->articalRepository->fetchAll($filterable, ["tags", "likes"]);
     }
 
     public function fetch(string $articalId): object
     {
-        return $this->articalRepository->fetch($articalId);
+        return $this->articalRepository->fetch($articalId, ["tags", "likes"]);
     }
 
     public function store(array $data): void

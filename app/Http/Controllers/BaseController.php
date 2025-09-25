@@ -46,7 +46,7 @@ class BaseController extends Controller
     public function handleException(object $exception): JsonResponse
     {
         // dd($exception->getCode());
-        $defaultResponseCode = $exception->getCode() != 0
+        $defaultResponseCode = $exception->getCode() != '42S22'
             ? $exception->getCode()
             : Response::HTTP_INTERNAL_SERVER_ERROR;
 

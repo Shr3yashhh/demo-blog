@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ArticalController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CommentController;
+use App\Http\Controllers\LikeController;
 use App\Http\Controllers\User\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,10 +46,39 @@ Route::middleware(["api"])
 // User Routes
 
 Route::middleware(["api"])
-//     ->name("users.")
     ->group(function () {
         Route::apiResource("users", UserController::class);
     });
 
+
+    // add auth middleware later
+// Artical Routes
 Route::middleware(["api"])
     ->apiResource("articals", ArticalController::class);
+
+Route::middleware(["api"])
+    ->prefix("users/profile")
+    ->name("users.")
+    ->group(function () {
+        Route::post("/", [UserController::class, "profile"])
+            ->name("profile");
+    });
+
+Route::middleware(["api"])
+    ->prefix("articals/{artical}")
+    ->name("articals.")
+    ->group(function () {
+        Route::prefix("comments")
+            ->name("comments.")
+            ->group(function () {
+            Route::post("/", [CommentController::class, "store"])
+                ->name("store");
+            Route::get("/", [CommentController::class, "index"])
+                ->name("index");
+            Route::get("depth", [CommentController::class, "getDepthComment"])
+                ->name("depth");
+        });
+
+        Route::post("like", [LikeController::class, "storeOrRemove"])
+                ->name("like.storeOrRemove");
+    });

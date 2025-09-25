@@ -14,4 +14,13 @@ class ArticalRepository extends BaseRepository implements ArticalRepositoryInter
 
         parent::__construct();
     }
+
+    public function fetchAllArticalWithComments(array $filterable = [], array $with = []): object
+    {
+        $rows = $this->model::with(['comments' => function ($query) {
+            $query->whereNull('parent_id');
+        }])->orderBy('created_at', 'desc');
+
+        return $this->getFiltered($rows, $filterable);
+    }
 }

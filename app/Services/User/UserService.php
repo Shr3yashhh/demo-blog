@@ -36,4 +36,10 @@ class UserService
 
         $this->userRepository->update($data, $userId);
     }
+
+    public function profile(): object
+    {
+        $userId = auth()->id;
+        return $this->userRepository->fetch($userId);
+    }
 }

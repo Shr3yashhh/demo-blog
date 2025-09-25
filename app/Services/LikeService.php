@@ -25,16 +25,25 @@ class LikeService
     //     return $this->buildTree($comments);
     // }
 
-    public function store(array $data, string $articalId): void
+    public function storeOrRemove(array $data, string $articalId): void
     {
         $userId = auth()->id ?? 1;
 
         $storeData = [
             "article_id" => $articalId,
-            "user_id" => $userId
+            "user_id" => $userId,
+            "is_like" => $data["is_like"],
         ];
 
-        $this->likeRepository->store($storeData);
+        $like = $this->likeRepository->getByArticalIdAndUserId(articalId: $articalId, userId: $userId);
+
+        if ($like && $data["is_like"] === false) {
+            $this->likeRepository->update(["is_like" => false], $like->id);
+        } else if ($like && $data["is_like"] === true) {
+            $this->likeRepository->update(["is_like" => true], $like->id);
+        } else if (!$like && $data["is_like"] === true) {
+            $this->likeRepository->store($storeData);
+        }
     }
 
     public function delete(string $articalId): void

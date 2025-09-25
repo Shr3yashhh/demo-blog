@@ -16,14 +16,14 @@ class CommentService
 
     public function index(array $filterable, string $articalId)
     {
-        $mode = $filterable["mode"] ?? "tree";
+        // $mode = $filterable["mode"] ?? "tree";
 
-        $comments = $this->commentRepository->getCommentByArticalId($articalId, $filterable);
+        return $this->commentRepository->getCommentByArticalId($articalId, $filterable);
 
-        if ($mode === "flat")
-            return response()->json($comments);
+        // if ($mode === "flat")
+        //     return response()->json($comments);
 
-        return $this->buildTree($comments);
+        // return $this->buildTree($comments);
     }
 
     public function store(array $data, string $articalId): void
@@ -44,9 +44,6 @@ class CommentService
         ];
 
         $comment = $this->commentRepository->store($storeData);
-
-        // optional counter cache
-        // $article->increment('comments_count');
     }
 
     public function delete(string $commentId): void
@@ -75,4 +72,8 @@ class CommentService
         return $makeCommentTree(null);
     }
 
+    public function getDepthComment(string $commentId)
+    {
+        return $this->commentRepository->getDepthComments($commentId);
+    }
 }

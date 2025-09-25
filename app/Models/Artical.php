@@ -27,7 +27,7 @@ class Artical extends Model
 
     public function comments():HasMany
     {
-        return $this->hasMany(Comment::class);
+        return $this->hasMany(Comment::class, "article_id");
     }
 
     public function rootComments():HasMany
@@ -37,7 +37,7 @@ class Artical extends Model
 
     public function likes(): HasMany
     {
-        return $this->hasMany(Like::class);
+        return $this->hasMany(Like::class, "article_id");
     }
 
 }

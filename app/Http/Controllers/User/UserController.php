@@ -73,4 +73,19 @@ class UserController extends BaseController
             message: "User updated successfully",
         );
     }
+
+    public function profile(UserRequest $userRequest): JsonResponse
+    {
+        try {
+            $data = $userRequest->validated();
+            $user = $this->userService->profile($data);
+        } catch (Exception $exception) {
+            return $this->handleException($exception);
+        }
+
+        return $this->successResponse(
+            payload: $user,
+            message: "User profile updated successfully",
+        );
+    }
 }

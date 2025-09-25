@@ -87,7 +87,7 @@ trait Filterable
      *
      * @return object
      */
-    public function getFiltered(object $rows, array $filterable, array $with = []): object
+    public function getFiltered(object $rows, array $filterable = [], array $with = []): object
     {
         try {
             $filterable = new Fluent($filterable);

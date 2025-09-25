@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ArticalRequest;
+use App\Http\Resources\ArticalResource;
 use Exception;
 use App\Services\ArticalService;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ class ArticalController extends BaseController
 {
     public function __construct(
         protected ArticalService $articalService,
+        protected ArticalResource $articalResource
     ) {
     }
 
@@ -26,12 +28,12 @@ class ArticalController extends BaseController
         }
 
         return $this->successResponse(
-            payload: $articals,
+            payload: $this->articalResource->collection($articals),
             message: "Artical Fetched Successfully",
         );
     }
 
-    public function fetch(Request $request, string $articalsId): JsonResponse
+    public function show(Request $request, string $articalsId): JsonResponse
     {
         try {
             $artical = $this->articalService->fetch($articalsId);
@@ -40,7 +42,7 @@ class ArticalController extends BaseController
         }
 
         return $this->successResponse(
-            payload: $artical,
+            payload: $this->articalResource->make($artical),
             message: "Artical Fetched Successfully",
         );
     }

@@ -4,8 +4,10 @@ namespace App\Http\Requests;
 
 class LikeRequest extends BaseRequest
 {
-    public function store(): array
+    public function rules(): array
     {
-        return [];
+        return [
+            "is_like" => "required|boolean",
+        ];
     }
 }

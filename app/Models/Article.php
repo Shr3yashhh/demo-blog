@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Artical extends Model
+class Article extends Model
 {
-    /** @use HasFactory<\Database\Factories\ArticalFactory> */
+    /** @use HasFactory<\Database\Factories\ArticleFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -18,6 +20,15 @@ class Artical extends Model
         "body",
         "cover_image_path",
         "user_id",
+    ];
+
+    public const SEARCHABLE = [
+        "title",
+        "body",
+        'user_id',
+        "tags.name",
+        "tags.slug",
+        "author.name",
     ];
 
     public function tags(): BelongsToMany
@@ -38,6 +49,11 @@ class Artical extends Model
     public function likes(): HasMany
     {
         return $this->hasMany(Like::class, "article_id");
+    }
+
+    public function author()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
 }

@@ -9,8 +9,3 @@ Route::get("/", function () {
         "message" => "App is running!"
     ]);
 });
-
-
-// Route::group(function () {
-        // Route::apiResource("users", UserController::class);
-    // });

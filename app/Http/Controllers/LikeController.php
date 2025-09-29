@@ -17,11 +17,11 @@ class LikeController extends BaseController
     ) {
     }
 
-    // public function index(Request $request, string $articalId): JsonResponse
+    // public function index(Request $request, string $articleId): JsonResponse
     // {
     //     try {
     //         $filterable = $request->query();
-    //         $likes = $this->likeService->index($filterable, $articalId);
+    //         $likes = $this->likeService->index($filterable, $articleId);
     //     } catch (Exception $exception) {
     //         return $this->handleException($exception);
     //     }
@@ -32,12 +32,12 @@ class LikeController extends BaseController
     //     );
     // }
 
-    public function storeOrRemove(LikeRequest $request, string $articalId): JsonResponse
+    public function storeOrRemove(LikeRequest $request, string $articleId): JsonResponse
     {
         DB::beginTransaction();
         try {
             $data = $request->validated();
-            $this->likeService->storeOrRemove($data, $articalId);
+            $this->likeService->storeOrRemove($data, $articleId);
         } catch (Exception $exception) {
             DB::rollBack();
             return $this->handleException($exception);

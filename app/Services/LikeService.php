@@ -13,11 +13,11 @@ class LikeService
     ) {
     }
 
-    // public function index(array $filterable, string $articalId)
+    // public function index(array $filterable, string $articleId)
     // {
     //     $mode = $filterable["mode"] ?? "tree";
 
-    //     $comments = $this->likeRepository->getCommentByArticalId($articalId, $filterable);
+    //     $comments = $this->likeRepository->getCommentByArticleId($articleId, $filterable);
 
     //     if ($mode === "flat")
     //         return response()->json($comments);
@@ -25,37 +25,22 @@ class LikeService
     //     return $this->buildTree($comments);
     // }
 
-    public function storeOrRemove(array $data, string $articalId): void
+    public function storeOrRemove(array $data, string $articleId): void
     {
-        $userId = auth()->id ?? 1;
-
-        $storeData = [
-            "article_id" => $articalId,
-            "user_id" => $userId,
-            "is_like" => $data["is_like"],
-        ];
-
-        $like = $this->likeRepository->getByArticalIdAndUserId(articalId: $articalId, userId: $userId);
-
-        if ($like && $data["is_like"] === false) {
-            $this->likeRepository->update(["is_like" => false], $like->id);
-        } else if ($like && $data["is_like"] === true) {
-            $this->likeRepository->update(["is_like" => true], $like->id);
-        } else if (!$like && $data["is_like"] === true) {
-            $this->likeRepository->store($storeData);
+       $userId = auth()->user()->id;
+        $isLike = filter_var($data['is_like'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($isLike === null) {
+            $isLike = true;
         }
+
+        $this->likeRepository->updateOrStore(
+            ['article_id' => $articleId, 'user_id' => $userId],
+            ['is_like' => $isLike]
+        );
     }
 
-    public function delete(string $articalId): void
+    public function myLike(string $articleId): object
     {
-        $like = $this->likeRepository->getByArticalIdAndUserId(articalId: $articalId, userId: auth()->id);
-        if ($like) {
-            $this->likeRepository->delete($like->id);
-        }
-    }
-
-    public function myLike(string $articalId): object
-    {
-        return $this->likeRepository->getByArticalIdAndUserId(articalId: $articalId, userId: auth()->id);
+        return $this->likeRepository->getByArticleIdAndUserId(articleId: $articleId, userId: auth()->id);
     }
 }

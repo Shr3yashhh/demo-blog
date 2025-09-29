@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ArticalRequest;
-use App\Http\Resources\ArticalResource;
+use App\Http\Requests\ArticleRequest;
+use App\Http\Resources\ArticleResource;
 use Exception;
-use App\Services\ArticalService;
+use App\Services\ArticleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class ArticalController extends BaseController
+class ArticleController extends BaseController
 {
     public function __construct(
-        protected ArticalService $articalService,
-        protected ArticalResource $articalResource
+        protected ArticleService $articleService,
+        protected ArticleResource $articleResource
     ) {
     }
 
@@ -22,37 +22,37 @@ class ArticalController extends BaseController
     {
         try {
             $filterable = $request->query();
-            $articals = $this->articalService->index($filterable);
+            $articles = $this->articleService->index($filterable);
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
 
         return $this->successResponse(
-            payload: $this->articalResource->collection($articals),
-            message: "Artical Fetched Successfully",
+            payload: $this->articleResource->collection($articles),
+            message: "Article Fetched Successfully",
         );
     }
 
-    public function show(Request $request, string $articalsId): JsonResponse
+    public function show(string $articlesId): JsonResponse
     {
         try {
-            $artical = $this->articalService->fetch($articalsId);
+            $article = $this->articleService->fetch($articlesId);
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
 
         return $this->successResponse(
-            payload: $this->articalResource->make($artical),
-            message: "Artical Fetched Successfully",
+            payload: $this->articleResource->make($article),
+            message: "Article Fetched Successfully",
         );
     }
 
-    public function store(ArticalRequest $articalRequest): JsonResponse
+    public function store(ArticleRequest $articleRequest): JsonResponse
     {
         DB::beginTransaction();
         try {
-            $data = $articalRequest->validated();
-            $this->articalService->store($data);
+            $data = $articleRequest->validated();
+            $article = $this->articleService->store($data);
         } catch (Exception $exception) {
             DB::rollBack();
             return $this->handleException($exception);
@@ -60,16 +60,17 @@ class ArticalController extends BaseController
 
         DB::commit();
         return $this->successResponse(
-            message: "Artical created successfully",
+            payload: $this->articleResource->make($article),
+            message: "Article created successfully",
         );
     }
 
-    public function update(ArticalRequest $articalRequest, string $articalId): JsonResponse
+    public function update(ArticleRequest $articleRequest, string $articleId): JsonResponse
     {
         DB::beginTransaction();
         try {
-            $data = $articalRequest->validated();
-            $this->articalService->update($data, $articalId);
+            $data = $articleRequest->validated();
+            $this->articleService->update($data, $articleId);
         } catch (Exception $exception) {
             DB::rollBack();
             return $this->handleException($exception);
@@ -77,15 +78,15 @@ class ArticalController extends BaseController
 
         DB::commit();
         return $this->successResponse(
-            message: "Artical updated successfully"
+            message: "Article updated successfully"
         );
     }
 
-    public function destroy(string $articalId): JsonResponse
+    public function destroy(string $articleId): JsonResponse
     {
         DB::beginTransaction();
         try {
-            $this->articalService->delete($articalId);
+            $this->articleService->delete($articleId);
         } catch (Exception $exception) {
             DB::rollBack();
             return $this->handleException($exception);
@@ -93,7 +94,7 @@ class ArticalController extends BaseController
 
         DB::commit();
         return $this->successResponse(
-            message: "Artical deleted successfully"
+            message: "Article deleted successfully"
         );
     }
 }

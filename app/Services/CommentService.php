@@ -2,10 +2,8 @@
 
 namespace App\Services;
 
-use App\Exceptions\DeleteCommentException;
+use App\Facades\CheckAuthorization;
 use App\Repositories\Interfaces\CommentRepositoryInterface;
-use Exception;
-use Symfony\Component\HttpFoundation\Response;
 
 class CommentService
 {
@@ -14,11 +12,11 @@ class CommentService
     ) {
     }
 
-    public function index(array $filterable, string $articalId)
+    public function index(array $filterable, string $articleId)
     {
         // $mode = $filterable["mode"] ?? "tree";
 
-        return $this->commentRepository->getCommentByArticalId($articalId, $filterable);
+        return $this->commentRepository->getCommentByArticleId($articleId, $filterable);
 
         // if ($mode === "flat")
         //     return response()->json($comments);
@@ -26,17 +24,17 @@ class CommentService
         // return $this->buildTree($comments);
     }
 
-    public function store(array $data, string $articalId): void
+    public function store(array $data, string $articleId): void
     {
         $parentId = request()->input('parent_id') ?? null;
         $depth = 0;
 
-        $parentComment = $this->commentRepository->getBy("article_id", $parentId);
+        $parentComment = $this->commentRepository->getBy("parent_id", $parentId);
         if ($parentComment)
             $depth  = min(10, $parentComment->depth + 1);
 
         $storeData = [
-            'article_id' => $articalId,
+            'article_id' => $articleId,
             'user_id'    => auth()->id ?? 1,
             'parent_id'  => $parentId,
             'body'       => $data["body"],
@@ -48,32 +46,16 @@ class CommentService
 
     public function delete(string $commentId): void
     {
-        $comment = $this->commentRepository->fetch($commentId);
-
-        if (auth()->id == $comment->user_id) {
-            throw new DeleteCommentException();
-        }
+        $comment = CheckAuthorization::handle($commentId, "comment", auth()?->user()?->id);
 
         $this->commentRepository->delete($commentId);
     }
 
-    private function buildTree($all): array
-    {
-        $commentByParent = $all->groupBy("parent_id");
-        $makeCommentTree = function ($commentParentId) use (&$makeCommentTree, $commentByParent) {
-            return ($commentByParent[$commentParentId] ?? collect())->map(function ($comment) use ($makeCommentTree) {
-                $node = $comment->toArray();
-                $node["children"] = $makeCommentTree($comment->id);
-
-                return $node;
-            })->values()->all();
-        };
-
-        return $makeCommentTree(null);
-    }
-
     public function getDepthComment(string $commentId)
     {
-        return $this->commentRepository->getDepthComments($commentId);
+        return $this->commentRepository->getDepthComment($commentId, [
+            "sort_by" => "created_at",
+            "sort_order" => "asc",
+        ]);
     }
 }

@@ -16,11 +16,7 @@ class Tag extends Model
     ];
 
     public const SEARCHABLE = [
-        "first_name",
-        "middle_name",
-        "last_name",
-        "email",
-        "role_id",
-        "status",
+        "name",
+        "slug",
     ];
 }

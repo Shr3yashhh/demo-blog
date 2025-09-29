@@ -2,13 +2,12 @@
 
 namespace App\Http\Requests;
 
-class ArticalRequest extends BaseRequest
+class ArticleRequest extends BaseRequest
 {
     public function store(): array
     {
         return [
             "title" => "string|required|max:255",
-            "slug" => "string|required|max:255|unique:articals,slug",
             "body" => "string|required|max:30000",
             "cover_image" => [
                 "nullable",
@@ -31,7 +30,7 @@ class ArticalRequest extends BaseRequest
 
         $rules = $this->store();
 
-        $rules["slug"] = "sometimes|required|string|max:255|unique:articals,slug,{$articleId}";
+        $rules["slug"] = "sometimes|required|string|max:255|unique:articles,slug,{$articleId}";
         $rules["remove_cover_image"] = "nullable|sometimes|bool";
 
         return $rules;

@@ -1,18 +1,12 @@
 <?php
 
-use App\Http\Controllers\ArticalController;
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\LikeController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\User\UserController;
 use Illuminate\Support\Facades\Route;
-
-// Route::get("/test", function () {
-//     return response()->json([
-//         "success" => true,
-//         "message" => "asd is running!"
-//     ]);
-// });
 
 // Auth Route
 Route::middleware(["api"])
@@ -23,23 +17,10 @@ Route::middleware(["api"])
             ->name("login");
 
         Route::middleware([
-            "auth:api"
+            "api",
+            "auth",
         ])->get("logout", [AuthController::class, "logout"])
             ->name("logout");
-
-        // Route::post("forget/password", [ForgotPasswordController::class, "store"])
-        //     ->name("forget-password.store")->middleware("throttle:6,1");
-        // Route::post("reset/password", [ResetPasswordController::class, "store"])
-        //     ->name("reset-password.store");
-        // Route::middleware(["auth:api"])
-        //     ->name("profile.")
-        //     ->group(function () {
-        //         Route::get("profile", [AccountController::class, "show"])
-        //             ->name("show");
-        //         Route::put("profile", [AccountController::class, "update"])
-        //             ->name("update");
-        //     }
-        // );
     }
 );
 
@@ -50,23 +31,32 @@ Route::middleware(["api"])
         Route::apiResource("users", UserController::class);
     });
 
-
-    // add auth middleware later
-// Artical Routes
 Route::middleware(["api"])
-    ->apiResource("articals", ArticalController::class);
+    ->get("tags", [TagController::class, "index"])
+    ->name("tags.fetch");
 
-Route::middleware(["api"])
-    ->prefix("users/profile")
+// Article Routes
+Route::middleware(['api', 'user'])->group(function () {
+    Route::apiResource('articles', ArticleController::class)
+        ->only(['index', 'show']);
+
+    Route::middleware(['auth'])->group(function () {
+        Route::apiResource('articles', ArticleController::class)
+            ->except(['index', 'show']);
+    });
+});
+
+Route::middleware(["api", "auth"])
+    ->prefix("profile")
     ->name("users.")
     ->group(function () {
-        Route::post("/", [UserController::class, "profile"])
+        Route::get("/", [UserController::class, "profile"])
             ->name("profile");
     });
 
-Route::middleware(["api"])
-    ->prefix("articals/{artical}")
-    ->name("articals.")
+Route::middleware(["api", "auth"])
+    ->prefix("articles/{article}")
+    ->name("articles.")
     ->group(function () {
         Route::prefix("comments")
             ->name("comments.")
@@ -74,11 +64,13 @@ Route::middleware(["api"])
             Route::post("/", [CommentController::class, "store"])
                 ->name("store");
             Route::get("/", [CommentController::class, "index"])
-                ->name("index");
-            Route::get("depth", [CommentController::class, "getDepthComment"])
-                ->name("depth");
+                ->name("index")
+                ->withoutMiddleware("auth");
+            Route::get("{comment}/depth", [CommentController::class, "getDepthComment"])
+                ->name("depth")
+                ->withoutMiddleware("auth");
         });
 
-        Route::post("like", [LikeController::class, "storeOrRemove"])
+        Route::post("likes", [LikeController::class, "storeOrRemove"])
                 ->name("like.storeOrRemove");
     });

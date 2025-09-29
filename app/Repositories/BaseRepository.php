@@ -15,8 +15,6 @@ abstract class BaseRepository implements BaseRepositoryInterface
     public ?string $modelKey;
     protected ?string $tableName;
 
-    protected int $perPage = 25;
-
     /**
      * Initialize class properties
      *

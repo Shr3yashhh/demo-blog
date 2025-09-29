@@ -27,7 +27,7 @@ return new class extends Migration
             $table->dropColumn("parent_id");
 
             $table->dropIndex(["depth"]);
-            $table->dropColumn("depth");
+            $table->dropColumn("depth");    
         });
     }
 };

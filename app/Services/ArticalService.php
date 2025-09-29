@@ -2,36 +2,34 @@
 
 namespace App\Services;
 
-use App\Models\Tag;
+use App\Facades\CheckAuthorization;
 use Illuminate\Support\Str;
 use App\Repositories\Interfaces\TagRepositoryInterface;
-use App\Repositories\Interfaces\ArticalRepositoryInterface;
+use App\Repositories\Interfaces\ArticleRepositoryInterface;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
-class ArticalService
+class ArticleService
 {
     public function __construct(
-        protected ArticalRepositoryInterface $articalRepository,
+        protected ArticleRepositoryInterface $articleRepository,
         protected TagRepositoryInterface $tagRepository,
     ) {
     }
 
     public function index(array $filterable): object
     {
-        return $this->articalRepository->fetchAll($filterable, ["tags", "likes"]);
+        return $this->articleRepository->fetchAll($filterable, ["tags", "likes"]);
     }
 
-    public function fetch(string $articalId): object
+    public function fetch(string $articleId): object
     {
-        return $this->articalRepository->fetch($articalId, ["tags", "likes"]);
+        return $this->articleRepository->fetch($articleId, ["tags", "likes"]);
     }
 
-    public function store(array $data): void
+    public function store(array $data)
     {
-        $data["user_id"] = '1';
-        // $data["user_id"] = Auth::user()->id;
+        $data["user_id"] = auth()->user()->id;
 
         if (!empty($data['cover_image']) && $data['cover_image'] instanceof UploadedFile) {
             $path = $data['cover_image']->store('covers', 'public');
@@ -64,19 +62,22 @@ class ArticalService
             $this->tagRepository->insert($toCreate->all());
         }
 
-        $article = $this->articalRepository->store($data);
+        $article = $this->articleRepository->store($data);
 
         $allTags = $this->tagRepository->getBy("slug", $slugs, multiple: true);
         $tagIds  = $allTags->pluck("id")->all();
 
         if (!empty($tagIds)) {
-            $this->articalRepository->sync($article, "tags", $tagIds);
+            $this->articleRepository->sync($article, "tags", $tagIds);
         }
+
+        dd("asdf");
+        return $article;
     }
 
-    public function update(array $data, string $articalId): void
+    public function update(array $data, string $articleId): void
     {
-        $artical = $this->articalRepository->fetch($articalId);
+        $article = CheckAuthorization::handle($articleId, "article", auth()?->user()?->id);
         $hasNewFile = isset($data["cover_image"]) && $data["cover_image"] instanceof UploadedFile;
         $wantsRemoval = $data["remove_cover_image"] ?? false;
 
@@ -85,12 +86,12 @@ class ArticalService
             $data["cover_image_path"] = $newPath;
             unset($data["cover_image"]);
 
-            if (!empty($artical->cover_image_path)) {
-                Storage::disk("public")->delete($artical->cover_image_path);
+            if (!empty($article->cover_image_path)) {
+                Storage::disk("public")->delete($article->cover_image_path);
             }
         } elseif ($wantsRemoval) {
-            if (!empty($artical->cover_image_path)) {
-                Storage::disk("public")->delete($artical->cover_image_path);
+            if (!empty($article->cover_image_path)) {
+                Storage::disk("public")->delete($article->cover_image_path);
             }
             $data["cover_image_path"] = null;
         } else {
@@ -98,7 +99,7 @@ class ArticalService
             unset($data["remove_cover_image"]);
         }
 
-        $artical = $this->articalRepository->update($data, $articalId);
+        $article = $this->articleRepository->update($data, $articleId);
 
         if (array_key_exists("tags", $data)) {
             $normalized = collect($data["tags"] ?? [])
@@ -132,18 +133,16 @@ class ArticalService
                 $tagIds = [];
             }
 
-            $this->articalRepository->sync($artical, "tags", $tagIds);
+            $this->articleRepository->sync($article, "tags", $tagIds);
         }
     }
 
-    public function delete(string $articalId): void
+    public function delete(string $articleId): void
     {
-        $artical = $this->articalRepository->fetch($articalId);
-        if (!empty($artical->cover_image_path)) {
-            Storage::disk("public")->delete($artical->cover_image_path);
+        $article = CheckAuthorization::handle($articleId, "article", auth()?->user()?->id);
+        if (!empty($article->cover_image_path)) {
+            Storage::disk("public")->delete($article->cover_image_path);
         }
-        $this->articalRepository->delete($articalId);
+        $this->articleRepository->delete($articleId);
     }
-
-    
 }

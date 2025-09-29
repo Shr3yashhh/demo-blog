@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
-use App\Repositories\ArticalRepository;
+use App\Repositories\ArticleRepository;
 use App\Repositories\CommentRepository;
-use App\Repositories\Interfaces\ArticalRepositoryInterface;
+use App\Repositories\Interfaces\ArticleRepositoryInterface;
 use App\Repositories\Interfaces\CommentRepositoryInterface;
 use App\Repositories\Interfaces\LikeRepositoryInterface;
 use App\Repositories\Interfaces\TagRepositoryInterface;
@@ -27,8 +27,8 @@ class RepositoryServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
-            abstract: ArticalRepositoryInterface::class,
-            concrete: ArticalRepository::class
+            abstract: ArticleRepositoryInterface::class,
+            concrete: ArticleRepository::class
         );
 
         $this->app->bind(

@@ -3,7 +3,10 @@
 namespace App\Services\User;
 
 use App\Repositories\Interfaces\UserRepositoryInterface;
+use Exception;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class UserService
 {
@@ -19,7 +22,7 @@ class UserService
         return $users;
     }
 
-    public function fetch(array $filterable, string $userId): object
+    public function fetch(string $userId): object
     {
         return $this->userRepository->fetch($userId);
     }
@@ -32,14 +35,27 @@ class UserService
 
     public function update(string $userId, array $data): void
     {
-        $this->userRepository->fetch($userId);
+        if (array_key_exists("password", $data) && ($data["password"] === "" || $data["password"] === null)) {
+            unset($data["password"]);
+        }
+
+        if (array_key_exists("password", $data)) {
+            $user = $this->userRepository->fetch($userId);
+
+            if (Hash::check($data["password"], $user->password)) {
+                throw new Exception("New password cannot be the same as your current password.", Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $data["password"] = Hash::make($data["password"]);
+        }
 
         $this->userRepository->update($data, $userId);
     }
 
     public function profile(): object
     {
-        $userId = auth()->id;
-        return $this->userRepository->fetch($userId);
+        $user = $this->userRepository->fetch(auth()->user()->id);
+
+        return $user;
     }
 }

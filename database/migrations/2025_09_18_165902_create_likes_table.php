@@ -12,10 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('likes', function (Blueprint $table) {
+            $table->id()->primary();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('article_id')->constrained('articals')->cascadeOnDelete();
-
-            $table->primary(['user_id', 'article_id']);
+            $table->foreignId('article_id')->constrained('articles')->cascadeOnDelete();
 
             $table->timestamps();
         });

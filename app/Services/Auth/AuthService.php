@@ -2,19 +2,11 @@
 
 namespace App\Services\Auth;
 
-
-use App\Enums\StatusEnum;
-use App\Enums\SupplierStatusEnum;
-use App\Enums\UserStatusEnum;
-use App\Exceptions\AdminCheckException;
-use App\Exceptions\SupplierCheckException;
-use App\Exceptions\UserBlockCheckException;
-use App\Exceptions\UserInReviewException;
-use Exception;
-use App\Enums\RoleEnum;
+use App\Models\User;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AuthService
 {
@@ -27,26 +19,23 @@ class AuthService
 
     public function login(array $data)
     {
-        if (! $token = Auth::guard('api')->attempt($data)) {
-            return response()->json(['message' => 'Invalid credentials'], Response::HTTP_UNAUTHORIZED);
+        $token = Auth::guard('api')->attempt($data);
+        if (! $token) {
+            throw new \Exception("Invalid credentials", Response::HTTP_UNAUTHORIZED);
         }
 
-        return $this->formatTokenResponse($token);
-    }
+        $user = $this->userRepository->getBy("email", $data['email']);
 
-    public function refresh()
-    {
-        $token = Auth::guard('api')->refresh();
-        return response()->json($this->formatTokenResponse($token));
+        return $this->formatTokenResponse($token, $user);
     }
 
     public function logout()
     {
-        Auth::guard('api')->logout();
-        // $user->token()->revoke();
+        JWTAuth::invalidate(JWTAuth::getToken());
     }
 
-    protected function formatTokenResponse(string $token): array
+
+    protected function formatTokenResponse(string $token, User $user): array
     {
         $ttlMinutes = config('jwt.ttl');
 
@@ -54,6 +43,7 @@ class AuthService
             'access_token' => $token,
             'token_type'   => 'Bearer',
             'expires_in'   => $ttlMinutes * 60,
+            "user" => $user
         ];
     }
 }

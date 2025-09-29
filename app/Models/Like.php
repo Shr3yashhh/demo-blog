@@ -11,11 +11,11 @@ class Like extends Model
     /** @use HasFactory<\Database\Factories\LikeFactory> */
     use HasFactory;
 
-    protected $fillable = ["article_id","user_id"];
+    protected $fillable = ["article_id","user_id","is_like"];
 
     public function article(): BelongsTo
     {
-        return $this->belongsTo(Artical::class);
+        return $this->belongsTo(Article::class);
     }
 
     public function user(): BelongsTo

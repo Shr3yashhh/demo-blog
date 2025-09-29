@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\BaseController;
 use App\Http\Requests\UserRequest;
+use App\Http\Resources\UserResource;
 use App\Services\User\UserService;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 class UserController extends BaseController
 {
     public function __construct(
-        protected UserService $userService
+        protected UserService $userService,
+        protected UserResource $userResource,
     ) {
     }
 
@@ -28,11 +30,10 @@ class UserController extends BaseController
     //     return $this->successResponse($users);
     // }
 
-    public function fetch(Request $request, string $userId): JsonResponse
+    public function fetch(string $userId): JsonResponse
     {
         try {
-            $filterable = $request->query();
-            $user = $this->userService->fetch($filterable, $userId);
+            $user = $this->userService->fetch($userId);
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
@@ -59,33 +60,34 @@ class UserController extends BaseController
         );
     }
 
-    public function update(UserRequest $userRequest, $userId): JsonResponse
+    public function update(UserRequest $userRequest, string $userId): JsonResponse
     {
         DB::beginTransaction();
         try {
             $data = $userRequest->validated();
             $this->userService->update($userId, $data);
         } catch (Exception $exception) {
+            DB::rollBack();
             return $this->handleException($exception);
         }
 
+        DB::commit();
         return $this->successResponse(
             message: "User updated successfully",
         );
     }
 
-    public function profile(UserRequest $userRequest): JsonResponse
+    public function profile(): JsonResponse
     {
         try {
-            $data = $userRequest->validated();
-            $user = $this->userService->profile($data);
+            $user = $this->userService->profile();
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
 
         return $this->successResponse(
-            payload: $user,
-            message: "User profile updated successfully",
+            payload: $this->userResource->make($user),
+            message: "User profile fetched successfully",
         );
     }
 }

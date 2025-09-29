@@ -18,11 +18,11 @@ class CommentController extends BaseController
     ) {
     }
 
-    public function index(Request $request, string $articalId): JsonResponse
+    public function index(Request $request, string $articleId): JsonResponse
     {
         try {
             $filterable = $request->query();
-            $comments = $this->commentService->index($filterable, $articalId);
+            $comments = $this->commentService->index($filterable, $articleId);
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
@@ -33,22 +33,27 @@ class CommentController extends BaseController
         );
     }
 
-    public function getDepthComment()
+    public function getDepthComment(Request $request, string $articleId, string $commentId): JsonResponse
     {
         try {
-            $comments = $this->commentService->getDepthComment();
+            $comments = $this->commentService->getDepthComment($commentId);
         } catch (Exception $exception) {
             return $this->handleException($exception);
         }
+
+        return $this->successResponse(
+            payload: $this->commentResource->collection($comments),
+            message: "Comments fetch successfully"
+        );
     }
 
     // POST /api/articles/{article}/comments
-    public function store(CommentRequest $request, string $articalId): JsonResponse
+    public function store(CommentRequest $request, string $articleId): JsonResponse
     {
         DB::beginTransaction();
         try {
             $data = $request->validated();
-            $this->commentService->store($data, $articalId);
+            $this->commentService->store($data, $articleId);
         } catch (Exception $exception) {
             DB::rollBack();
             return $this->handleException($exception);

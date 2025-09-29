@@ -87,7 +87,7 @@ trait Filterable
      *
      * @return object
      */
-    public function getFiltered(object $rows, array $filterable = [], array $with = []): object
+    public function getFiltered(object $rows, array $filterable, array $with = []): object
     {
         try {
             $filterable = new Fluent($filterable);
@@ -174,6 +174,26 @@ trait Filterable
         return $rows;
     }
 
+    protected function applySearchColumns(Builder $query, array|string $columns, string $term): Builder
+    {
+        $columns = (array) $columns;
+        $like = str_contains($term, '%') ? $term : "%{$term}%";
+
+        return $query->where(function (Builder $query) use ($columns, $like) {
+            foreach ($columns as $col) {
+                if (str_contains($col, '.')) {
+                    [$relation, $relCol] = explode('.', $col, 2);
+                    $query->orWhereHas($relation, function (Builder $query) use ($relCol, $like) {
+                        $query->where($relCol, 'LIKE', $like);
+                    });
+                } else {
+                    $query->orWhere($col, 'LIKE', $like);
+                }
+            }
+        });
+    }
+
+
     /**
      * Search by filterable params in current instance of eloquent.
      *
@@ -186,7 +206,12 @@ trait Filterable
     {
         try {
             if ($filterable->search) {
-                $rows = $rows->whereLike($this->model::SEARCHABLE, "%{$filterable->search}%");
+                $searchable = method_exists($this->model, "getSearchable")
+                    ? $this->model::getSearchable()
+                    : $this->model::SEARCHABLE;
+
+                $rows = $this->applySearchColumns($rows, $searchable, (string) $filterable->search)
+                    ->distinct();
             }
         } catch (Exception $exception) {
             throw $exception;
@@ -210,9 +235,12 @@ trait Filterable
                 $filterable->offsetExists("filter")
                 && !empty($filterable->filter)
             ) {
+                $searchable = method_exists($this->model, "getSearchable")
+                    ? $this->model::getSearchable()
+                    : $this->model::SEARCHABLE;
                 foreach ($filterable->filter as $filter) {
                     if (
-                        in_array($filter["filter_by"], $this->model::SEARCHABLE)
+                        in_array($filter["filter_by"], $searchable)
                         && Arr::has($filter, ["filter_by", "value"])
                     ) {
                         $rows = $rows->whereLike($filter["filter_by"], $filter["value"]);
@@ -259,6 +287,9 @@ trait Filterable
     protected function loadCompared(object $rows, object $filterable): object
     {
         try {
+            $searchable = method_exists($this->model, "getSearchable")
+                ? $this->model::getSearchable()
+                : $this->model::SEARCHABLE;
             $parameters = array_keys($filterable->toArray());
             $comparisonParameters = array_filter($parameters, function ($parameter) {
                 preg_match("/^__[a-zA-Z]+_/", $parameter, $match);
@@ -269,7 +300,7 @@ trait Filterable
                 $comparison = end($comparison);
                 $parameter = str_replace($comparison, "", $comparisonParameter);
                 $compareWith = $filterable->{$comparisonParameter};
-                if (!in_array($parameter, $this->model::SEARCHABLE)) {
+                if (!in_array($parameter, $searchable)) {
                     continue;
                 }
                 if (in_array($this->comparisonOperators[$comparison], $this->searchComparisons)) {
@@ -315,65 +346,5 @@ trait Filterable
         }
 
         return $resources;
-    }
-
-    /**
-     * Applies filters, sorting, and pagination to an Eloquent query.
-     *
-     * @param Builder $query The Eloquent query builder instance.
-     * @param array $filters The filters from the request.
-     * @param array $with Relationships to eager load.
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection
-     */
-    public function applyFilters(Builder $query, array $filters, array $with = [])
-    {
-        // 1. Eager load relationships
-        if (!empty($with)) {
-            $query->with($with);
-        }
-
-        // 2. Handle soft deletes
-        if (data_get($filters, 'get_only_trashed')) {
-            $query->onlyTrashed();
-        } elseif (data_get($filters, 'get_trashed')) {
-            $query->withTrashed();
-        }
-
-        // 3. Apply a general search across searchable fields
-        if ($search = data_get($filters, 'search')) {
-            // Ensure the model has defined which columns are searchable
-            if (defined('static::SEARCHABLE')) {
-                $query->where(function (Builder $q) use ($search) {
-                    foreach (static::SEARCHABLE as $field) {
-                        $q->orWhere($field, 'LIKE', "%{$search}%");
-                    }
-                });
-            }
-        }
-
-        // 4. Apply specific key-value filters from a whitelist
-        if ($filterParams = data_get($filters, 'filter')) {
-            // Ensure the model has whitelisted which columns are filterable
-            if (defined('static::FILTERABLE')) {
-                foreach ($filterParams as $key => $value) {
-                    if (in_array($key, static::FILTERABLE) && !is_null($value)) {
-                        $query->where($key, $value);
-                    }
-                }
-            }
-        }
-
-        // 5. Apply sorting
-        $sortBy = data_get($filters, 'sort_by', 'created_at');
-        $sortOrder = data_get($filters, 'sort_order', 'desc');
-        $query->orderBy($sortBy, $sortOrder);
-
-        // 6. Paginate or get all results
-        if (data_get($filters, 'no_paginate')) {
-            return $query->get();
-        }
-
-        $perPage = data_get($filters, 'per_page', 15);
-        return $query->paginate($perPage)->withQueryString();
     }
 }

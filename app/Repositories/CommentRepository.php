@@ -15,9 +15,9 @@ class CommentRepository extends BaseRepository implements CommentRepositoryInter
         parent::__construct();
     }
 
-    public function getCommentByArticalId(string $articalId, array $filterable = []): object
+    public function getCommentByArticleId(string $articleId, array $filterable = []): object
     {
-        $rows = $this->model::where("article_id", $articalId)
+        $rows = $this->model::where("article_id", $articleId)
             ->whereNull('parent_id')
             ->orderBy('created_at', 'asc');
 
@@ -25,12 +25,11 @@ class CommentRepository extends BaseRepository implements CommentRepositoryInter
         return $this->getFiltered($rows, $filterable);
     }
 
-    public function getDepthComment(string $commentId, array $filterable = []): Collection
+    public function getDepthComment(string $commentId, array $filterable = []): object
     {
-        $rows = $this->model::where("id", $commentId)
-            ->whereNull('parent_id')
-            ->with('children')
-            ->get();
+        $rows = $this->model::where("parent_id", $commentId);
+            // ->where('parent_id', "<>", null)
+            // ->with('children');
 
         return $this->getFiltered($rows, $filterable);
     }

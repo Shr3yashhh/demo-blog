@@ -14,9 +14,14 @@ class Comment extends Model
 
     protected $fillable = ['article_id','user_id','parent_id','body','depth'];
 
+    public const SEARCHABLE = [
+        'body',
+        'user.name',
+        'user.email',
+    ];
     public function article(): BelongsTo
     {
-        return $this->belongsTo(Artical::class);
+        return $this->belongsTo(Article::class);
     }
 
     public function user(): BelongsTo

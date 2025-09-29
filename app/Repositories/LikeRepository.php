@@ -14,10 +14,10 @@ class LikeRepository extends BaseRepository implements LikeRepositoryInterface
         parent::__construct();
     }
 
-    public function getByArticalIdAndUserId(string $articalId, string $userId): object
+    public function getByArticleIdAndUserId(string $articleId, string $userId): ?object
     {
-        return $this->model::where("article_id", $articalId)
+        return $this->model::where("article_id", $articleId)
             ->where("user_id", $userId)
-            ->get();
+            ->first();
     }
 }

@@ -23,7 +23,7 @@ class AuthController extends BaseController
             $data = $authRequest->validated();
             $token = $this->authService->login($data);
         } catch (Exception $exception) {
-            $this->handleException($exception);
+            return $this->handleException($exception);
         }
 
         return $this->successResponse(
@@ -36,7 +36,7 @@ class AuthController extends BaseController
         try {
             $this->authService->logout();
         } catch(Exception $exception) {
-            $this->handleException($exception);
+            return $this->handleException($exception);
         }
 
         return $this->successResponse(
